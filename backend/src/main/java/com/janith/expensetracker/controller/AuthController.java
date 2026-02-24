@@ -1,7 +1,7 @@
 package com.janith.expensetracker.controller;
 
 import com.janith.expensetracker.entity.User;
-import com.janith.expensetracker.repository.UserRepository;
+import com.janith.expensetracker.service.UserService;
 import com.janith.expensetracker.security.JwtUtil;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,16 +20,16 @@ import java.util.Optional;
 @CrossOrigin(origins = "*")
 public class AuthController {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
 
-    public AuthController(UserRepository userRepository,
+    public AuthController(UserService userService,
                           PasswordEncoder passwordEncoder,
                           AuthenticationManager authenticationManager,
                           JwtUtil jwtUtil) {
-        this.userRepository = userRepository;
+        this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtUtil = jwtUtil;
@@ -39,7 +39,7 @@ public class AuthController {
     public ResponseEntity<?> register(@RequestBody User user) {
         try {
             // Check if user already exists
-            Optional<User> existingUser = userRepository.findByEmail(user.getEmail());
+            Optional<User> existingUser = userService.findByEmail(user.getEmail());
             if (existingUser.isPresent()) {
                 return ResponseEntity.badRequest()
                         .body(Map.of("error", "Email already registered"));
@@ -47,7 +47,7 @@ public class AuthController {
 
             // Encode password and save user
             user.setPassword(passwordEncoder.encode(user.getPassword()));
-            User savedUser = userRepository.save(user);
+            User savedUser = userService.save(user);
 
             return ResponseEntity.ok(Map.of(
                     "message", "User registered successfully",
@@ -72,7 +72,7 @@ public class AuthController {
             String token = jwtUtil.generateToken(email);
 
             // Get user details
-            User user = userRepository.findByEmail(email).orElseThrow();
+            User user = userService.findByEmail(email).orElseThrow();
 
             return ResponseEntity.ok(Map.of(
                     "token", token,
@@ -96,7 +96,7 @@ public class AuthController {
     public ResponseEntity<?> getCurrentUser(Authentication authentication) {
         try {
             String email = authentication.getName();
-            User user = userRepository.findByEmail(email).orElseThrow();
+            User user = userService.findByEmail(email).orElseThrow();
 
             return ResponseEntity.ok(Map.of(
                     "id", user.getId(),

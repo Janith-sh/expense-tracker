@@ -7,10 +7,13 @@
       <div class="card form">
         <h2>Add Expense</h2>
 
-        <input placeholder="Title" />
-        <input type="number" placeholder="Amount" />
+        <div v-if="successMessage" class="success-message">{{ successMessage }}</div>
+        <div v-if="errorMessage" class="error-message">{{ errorMessage }}</div>
 
-        <select>
+        <input v-model="expense.title" placeholder="Title" />
+        <input v-model="expense.amount" type="number" placeholder="Amount" step="0.01" />
+
+        <select v-model="expense.category">
           <option value="">Select Category</option>
           <option value="Food">🍔 Food & Dining</option>
           <option value="Travel">🚗 Travel & Transport</option>
@@ -28,26 +31,80 @@
           <option value="Other">📦 Other</option>
         </select>
 
-        <input type="date" />
+        <input v-model="expense.date" type="date" />
 
-        <button>Add Expense</button>
+        <button @click="addExpense" :disabled="isLoading">
+          {{ isLoading ? 'Adding...' : 'Add Expense' }}
+        </button>
       </div>
     </main>
   </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, reactive } from 'vue'
 import Sidebar from '../components/layout/Sidebar.vue'
 import TopBar from '../components/layout/TopBar.vue'
+import api from '../../services/api'
 
 const sidebarRef = ref(null)
 const sidebarOpen = ref(false)
+const isLoading = ref(false)
+const successMessage = ref('')
+const errorMessage = ref('')
+
+const expense = reactive({
+  title: '',
+  amount: '',
+  category: '',
+  date: new Date().toISOString().split('T')[0]
+})
 
 const toggleSidebar = () => {
   sidebarOpen.value = !sidebarOpen.value
   if (sidebarRef.value) {
     sidebarRef.value.isOpen = sidebarOpen.value
+  }
+}
+
+const resetForm = () => {
+  expense.title = ''
+  expense.amount = ''
+  expense.category = ''
+  expense.date = new Date().toISOString().split('T')[0]
+}
+
+const addExpense = async () => {
+  // Validation
+  if (!expense.title || !expense.amount || !expense.category || !expense.date) {
+    errorMessage.value = 'Please fill in all fields'
+    return
+  }
+
+  isLoading.value = true
+  errorMessage.value = ''
+  successMessage.value = ''
+
+  try {
+    await api.post('/expenses', {
+      title: expense.title,
+      amount: parseFloat(expense.amount),
+      category: expense.category,
+      date: expense.date
+    })
+
+    successMessage.value = 'Expense added successfully!'
+    resetForm()
+
+    // Clear success message after 3 seconds
+    setTimeout(() => {
+      successMessage.value = ''
+    }, 3000)
+
+  } catch (error) {
+    errorMessage.value = error.response?.data?.error || 'Failed to add expense'
+  } finally {
+    isLoading.value = false
   }
 }
 </script>
@@ -73,6 +130,29 @@ const toggleSidebar = () => {
 
 .form {
   max-width: 400px;
+}
+
+.success-message {
+  background-color: #d4edda;
+  color: #155724;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  border: 1px solid #c3e6cb;
+}
+
+.error-message {
+  background-color: #f8d7da;
+  color: #721c24;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  border: 1px solid #f5c6cb;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Overlay for mobile */
