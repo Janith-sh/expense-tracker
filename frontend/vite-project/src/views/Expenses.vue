@@ -103,7 +103,13 @@
                   {{ formatDate(expense.date) }}
                 </td>
                 <td class="actions-cell">
-                  <button class="action-btn edit" title="Edit">✏️</button>
+                  <button 
+                    class="action-btn edit" 
+                    title="Edit"
+                    @click="openEditModal(expense)"
+                  >
+                    ✏️
+                  </button>
                   <button 
                     class="action-btn delete" 
                     title="Delete"
@@ -127,6 +133,67 @@
         </div>
       </div>
     </main>
+
+    <!-- Edit Modal -->
+    <div v-if="showEditModal" class="modal-overlay" @click="closeEditModal">
+      <div class="modal-content" @click.stop>
+        <div class="modal-header">
+          <h3>Edit Expense</h3>
+          <button class="close-btn" @click="closeEditModal">✕</button>
+        </div>
+
+        <div v-if="editError" class="error-message">{{ editError }}</div>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Title</label>
+            <input v-model="editForm.title" type="text" placeholder="Title" />
+          </div>
+
+          <div class="form-group">
+            <label>Amount</label>
+            <input v-model="editForm.amount" type="number" placeholder="Amount" step="0.01" />
+          </div>
+
+          <div class="form-group">
+            <label>Category</label>
+            <select v-model="editForm.category">
+              <option value="">Select Category</option>
+              <option value="Food">Food</option>
+              <option value="Travel">Travel</option>
+              <option value="Bills">Bills</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Health">Health</option>
+              <option value="Education">Education</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Groceries">Groceries</option>
+              <option value="Rent">Rent</option>
+              <option value="Insurance">Insurance</option>
+              <option value="Investment">Investment</option>
+              <option value="Personal">Personal</option>
+              <option value="Gifts">Gifts</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Date</label>
+            <input v-model="editForm.date" type="date" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn-cancel" @click="closeEditModal">Cancel</button>
+          <button 
+            class="btn-save" 
+            @click="updateExpense" 
+            :disabled="isSaving"
+          >
+            {{ isSaving ? 'Saving...' : 'Save Changes' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -143,6 +210,18 @@ const searchQuery = ref('')
 const selectedCategory = ref('')
 const sortBy = ref('date-desc')
 const isLoading = ref(false)
+
+// Edit modal state
+const showEditModal = ref(false)
+const isSaving = ref(false)
+const editError = ref('')
+const editForm = ref({
+  id: '',
+  title: '',
+  amount: '',
+  category: '',
+  date: ''
+})
 
 const toggleSidebar = () => {
   sidebarOpen.value = !sidebarOpen.value
@@ -177,6 +256,66 @@ const deleteExpense = async (id) => {
   } catch (error) {
     console.error('Error deleting expense:', error)
     alert('Failed to delete expense. Please try again.')
+  }
+}
+
+// Open edit modal
+const openEditModal = (expense) => {
+  editForm.value = {
+    id: expense.id,
+    title: expense.title,
+    amount: expense.amount,
+    category: expense.category,
+    date: expense.date
+  }
+  editError.value = ''
+  showEditModal.value = true
+}
+
+// Close edit modal
+const closeEditModal = () => {
+  showEditModal.value = false
+  editError.value = ''
+  editForm.value = {
+    id: '',
+    title: '',
+    amount: '',
+    category: '',
+    date: ''
+  }
+}
+
+// Update expense
+const updateExpense = async () => {
+  // Validation
+  if (!editForm.value.title || !editForm.value.amount || !editForm.value.category || !editForm.value.date) {
+    editError.value = 'Please fill in all fields'
+    return
+  }
+
+  isSaving.value = true
+  editError.value = ''
+
+  try {
+    const response = await api.put(`/expenses/${editForm.value.id}`, {
+      title: editForm.value.title,
+      amount: parseFloat(editForm.value.amount),
+      category: editForm.value.category,
+      date: editForm.value.date
+    })
+
+    // Update the expense in the local array
+    const index = expenses.value.findIndex(e => e.id === editForm.value.id)
+    if (index !== -1) {
+      expenses.value[index] = response.data
+    }
+
+    closeEditModal()
+  } catch (error) {
+    console.error('Error updating expense:', error)
+    editError.value = error.response?.data?.error || 'Failed to update expense'
+  } finally {
+    isSaving.value = false
   }
 }
 
@@ -546,6 +685,149 @@ const getCategoryClass = (category) => {
 .empty-subtitle {
   color: var(--text-light);
   font-size: 14px;
+}
+
+/* Edit Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.modal-header h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--text-light);
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.close-btn:hover {
+  background: #f1f5f9;
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.form-group {
+  margin-bottom: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: 500;
+  color: var(--text-dark);
+  font-size: 14px;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 14px;
+  background: white;
+  box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.error-message {
+  background-color: #fee2e2;
+  color: #dc2626;
+  padding: 12px;
+  border-radius: 8px;
+  margin: 0 24px 16px 24px;
+  font-size: 14px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 20px 24px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.btn-cancel,
+.btn-save {
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  font-size: 14px;
+  transition: all 0.2s;
+}
+
+.btn-cancel {
+  background: #f1f5f9;
+  color: var(--text-dark);
+}
+
+.btn-cancel:hover {
+  background: #e2e8f0;
+}
+
+.btn-save {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-save:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.btn-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* Responsive Styles */
