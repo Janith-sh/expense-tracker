@@ -66,8 +66,13 @@
 
       <!-- Expenses Table -->
       <div class="card table-card">
-        <div class="table-container">
-          <table class="expenses-table">
+        <!-- Loading State -->
+        <div v-if="isLoading" class="loading-state">
+          <p>Loading expenses...</p>
+        </div>
+
+        <div v-else class="table-container">
+          <table class="expenses-table" v-if="filteredExpenses.length > 0">
             <thead>
               <tr>
                 <th>Title</th>
@@ -99,17 +104,25 @@
                 </td>
                 <td class="actions-cell">
                   <button class="action-btn edit" title="Edit">✏️</button>
-                  <button class="action-btn delete" title="Delete">🗑️</button>
+                  <button 
+                    class="action-btn delete" 
+                    title="Delete"
+                    @click="deleteExpense(expense.id)"
+                  >
+                    🗑️
+                  </button>
                 </td>
               </tr>
             </tbody>
           </table>
 
           <!-- Empty State -->
-          <div v-if="filteredExpenses.length === 0" class="empty-state">
+          <div v-if="filteredExpenses.length === 0 && !isLoading" class="empty-state">
             <span class="empty-icon">📭</span>
-            <p>No expenses found</p>
-            <p class="empty-subtitle">Try adjusting your filters</p>
+            <p>{{ expenses.length === 0 ? 'No expenses yet' : 'No expenses found' }}</p>
+            <p class="empty-subtitle">
+              {{ expenses.length === 0 ? 'Start by adding your first expense' : 'Try adjusting your filters' }}
+            </p>
           </div>
         </div>
       </div>
@@ -118,13 +131,18 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import Sidebar from '../components/layout/Sidebar.vue'
 import TopBar from '../components/layout/TopBar.vue'
-import { mockExpenses } from '../data/mockData.js'
+import api from '../../services/api'
 
 const sidebarRef = ref(null)
 const sidebarOpen = ref(false)
+const expenses = ref([])
+const searchQuery = ref('')
+const selectedCategory = ref('')
+const sortBy = ref('date-desc')
+const isLoading = ref(false)
 
 const toggleSidebar = () => {
   sidebarOpen.value = !sidebarOpen.value
@@ -133,10 +151,39 @@ const toggleSidebar = () => {
   }
 }
 
-const expenses = ref(mockExpenses)
-const searchQuery = ref('')
-const selectedCategory = ref('')
-const sortBy = ref('date-desc')
+// Fetch expenses from API
+const fetchExpenses = async () => {
+  isLoading.value = true
+  try {
+    const response = await api.get('/expenses')
+    expenses.value = response.data
+  } catch (error) {
+    console.error('Error fetching expenses:', error)
+    alert('Failed to load expenses. Please try again.')
+  } finally {
+    isLoading.value = false
+  }
+}
+
+// Delete expense
+const deleteExpense = async (id) => {
+  if (!confirm('Are you sure you want to delete this expense?')) {
+    return
+  }
+
+  try {
+    await api.delete(`/expenses/${id}`)
+    expenses.value = expenses.value.filter(e => e.id !== id)
+  } catch (error) {
+    console.error('Error deleting expense:', error)
+    alert('Failed to delete expense. Please try again.')
+  }
+}
+
+// Load expenses on component mount
+onMounted(() => {
+  fetchExpenses()
+})
 
 const filteredExpenses = computed(() => {
   let filtered = [...expenses.value]
@@ -469,6 +516,13 @@ const getCategoryClass = (category) => {
 
 .action-btn.delete:hover {
   background: #fee2e2;
+}
+
+/* Loading State */
+.loading-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-light);
 }
 
 /* Empty State */

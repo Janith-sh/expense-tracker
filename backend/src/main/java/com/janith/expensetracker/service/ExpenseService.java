@@ -67,14 +67,21 @@ public class ExpenseService {
     public List<Expense> findByUserIdOrderByDateDesc(String userId) {
         try {
             CollectionReference collection = firestore.collection(COLLECTION_NAME);
-            Query query = collection.whereEqualTo("userId", userId)
-                    .orderBy("date", Query.Direction.DESCENDING);
+            Query query = collection.whereEqualTo("userId", userId);
             ApiFuture<QuerySnapshot> querySnapshot = query.get();
 
             List<Expense> expenses = new ArrayList<>();
             for (DocumentSnapshot document : querySnapshot.get().getDocuments()) {
                 expenses.add(documentToExpense(document));
             }
+
+            // Sort in memory by date descending
+            expenses.sort((e1, e2) -> {
+                if (e1.getDate() == null && e2.getDate() == null) return 0;
+                if (e1.getDate() == null) return 1;
+                if (e2.getDate() == null) return -1;
+                return e2.getDate().compareTo(e1.getDate());
+            });
 
             return expenses;
         } catch (InterruptedException | ExecutionException e) {
