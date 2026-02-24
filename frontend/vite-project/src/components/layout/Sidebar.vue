@@ -29,13 +29,13 @@
     <!-- User Profile -->
     <div class="user-section">
       <div class="user-profile">
-        <div class="user-avatar">👤</div>
+        <div class="user-avatar">{{ userInitials }}</div>
         <div class="user-info">
-          <div class="user-name">John Doe</div>
-          <div class="user-email">john@example.com</div>
+          <div class="user-name">{{ userName }}</div>
+          <div class="user-email">{{ userEmail }}</div>
         </div>
       </div>
-      <button class="logout-btn" title="Logout">
+      <button class="logout-btn" title="Logout" @click="handleLogout">
         <span class="logout-icon">🚪</span>
       </button>
     </div>
@@ -43,12 +43,28 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuth } from '../../composables/useAuth'
 
+const router = useRouter()
+const { user, logout } = useAuth()
 const isOpen = ref(false)
+
+const userName = computed(() => user.value?.name || 'User')
+const userEmail = computed(() => user.value?.email || '')
+const userInitials = computed(() => {
+  const name = userName.value
+  return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+})
 
 const closeSidebar = () => {
   isOpen.value = false
+}
+
+const handleLogout = () => {
+  logout()
+  router.push('/login')
 }
 
 // Expose method for parent to open sidebar
@@ -189,10 +205,12 @@ defineExpose({ isOpen })
   height: 40px;
   border-radius: 50%;
   background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: white;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 14px;
+  font-weight: 600;
   flex-shrink: 0;
 }
 

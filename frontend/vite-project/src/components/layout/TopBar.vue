@@ -61,6 +61,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../../composables/useAuth'
+import api from '../../../services/api'
 
 defineEmits(['toggle-sidebar'])
 
@@ -68,7 +69,7 @@ const router = useRouter()
 const { user, logout } = useAuth()
 
 const searchQuery = ref('')
-const todayTotal = ref(850)
+const todayTotal = ref(0)
 const showUserMenu = ref(false)
 
 const currentHour = new Date().getHours()
@@ -95,6 +96,22 @@ const userInitials = computed(() => {
   return name.split(' ').map(n => n[0]).join('').toUpperCase()
 })
 
+// Fetch today's expenses total
+const fetchTodayTotal = async () => {
+  try {
+    const response = await api.get('/expenses')
+    const today = new Date().toISOString().split('T')[0]
+    
+    const todayExpenses = response.data.filter(expense => {
+      return expense.date === today
+    })
+    
+    todayTotal.value = todayExpenses.reduce((sum, expense) => sum + expense.amount, 0)
+  } catch (error) {
+    console.error('Error fetching today\'s total:', error)
+  }
+}
+
 const toggleUserMenu = () => {
   showUserMenu.value = !showUserMenu.value
 }
@@ -113,6 +130,7 @@ const handleClickOutside = (event) => {
 }
 
 onMounted(() => {
+  fetchTodayTotal()
   document.addEventListener('click', handleClickOutside)
 })
 
