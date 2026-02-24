@@ -9,23 +9,19 @@
     <div class="topbar-left">
       <div class="greeting-section">
         <h2 class="greeting">{{ greeting }}</h2>
-        <div class="date-info">
-          <span class="date-icon">📅</span>
-          <span class="date-text">{{ formattedDate }}</span>
-        </div>
       </div>
     </div>
 
     <div class="topbar-right">
-      <!-- Search Bar -->
-      <div class="search-container">
-        <span class="search-icon">🔍</span>
-        <input 
-          type="text" 
-          placeholder="Search expenses..." 
-          class="search-input"
-          v-model="searchQuery"
-        />
+      <!-- Date Display -->
+      <div class="date-display">
+        <div class="date-card">
+          <div class="date-icon">📅</div>
+          <div class="date-content">
+            <div class="date-day">{{ currentDay }}</div>
+            <div class="date-full">{{ formattedDate }}</div>
+          </div>
+        </div>
       </div>
 
       <!-- Quick Stats -->
@@ -68,7 +64,6 @@ defineEmits(['toggle-sidebar'])
 const router = useRouter()
 const { user, logout } = useAuth()
 
-const searchQuery = ref('')
 const todayTotal = ref(0)
 const showUserMenu = ref(false)
 
@@ -79,13 +74,17 @@ const greeting = computed(() => {
   return 'Good Evening'
 })
 
+const currentDay = computed(() => {
+  const date = new Date()
+  return date.toLocaleDateString('en-US', { weekday: 'short' })
+})
+
 const formattedDate = computed(() => {
   const date = new Date()
   return date.toLocaleDateString('en-US', { 
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long', 
-    day: 'numeric' 
+    month: 'short', 
+    day: 'numeric',
+    year: 'numeric'
   })
 })
 
@@ -178,15 +177,6 @@ onUnmounted(() => {
   font-weight: 500;
 }
 
-.date-icon {
-  font-size: 14px;
-}
-
-.date-text {
-  font-weight: 600;
-  color: var(--text-dark);
-}
-
 /* Right Section */
 .topbar-right {
   display: flex;
@@ -194,39 +184,53 @@ onUnmounted(() => {
   gap: 16px;
 }
 
-/* Search */
-.search-container {
-  position: relative;
-  width: 280px;
+/* Date Display */
+.date-display {
+  display: flex;
+  align-items: center;
 }
 
-.search-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 16px;
-  pointer-events: none;
-}
-
-.search-input {
-  width: 100%;
-  padding: 10px 16px 10px 42px;
+.date-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 20px;
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  border-radius: 12px;
   border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  font-size: 14px;
-  background: white;
-  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
 }
 
-.search-input:focus {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+.date-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
-.search-input::placeholder {
-  color: var(--text-light);
+.date-card .date-icon {
+  font-size: 28px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+}
+
+.date-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.date-day {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.date-full {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-dark);
+  letter-spacing: -0.3px;
 }
 
 /* Quick Stat */
@@ -368,9 +372,14 @@ onUnmounted(() => {
     flex-wrap: wrap;
   }
 
-  .search-container {
-    flex: 1;
-    min-width: 200px;
+  .date-display {
+    order: 1;
+    width: 100%;
+  }
+
+  .date-card {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .quick-stat {
@@ -396,10 +405,6 @@ onUnmounted(() => {
 
   .greeting {
     font-size: 24px;
-  }
-
-  .date-info {
-    font-size: 13px;
   }
 }
 
